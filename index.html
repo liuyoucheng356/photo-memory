@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的照片资料库</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fa;color:#222;font-family:Arial,sans-serif}
+header{background:#263b59;color:white;padding:24px 18px}
+header h1{margin:0;font-size:24px}
+header p{color:#cbd5e1}
+main{max-width:700px;margin:auto;padding:18px}
+.card{background:white;padding:18px;border-radius:15px;margin-bottom:16px}
+input,textarea,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:9px;font-size:16px}
+button{background:#365d91;color:white;border:0}
+.record{background:white;padding:14px;border-radius:12px;margin:14px 0}
+.record img{width:100%;border-radius:10px}
+.tag{display:inline-block;background:#e4edf9;color:#315b8b;padding:5px 10px;border-radius:15px;margin:3px}
+small{color:#777}
+</style>
+</head>
+<body>
+<header>
+<h1>📷 我的照片资料库</h1>
+<p>照片 · 标签 · 信息 · 评论</p>
+</header>
+<main>
+<div class="card">
+<h2>添加新记录</h2>
+<input id="title" placeholder="记录标题">
+<input id="photo" type="file" accept="image/*">
+<input id="tags" placeholder="标签，用逗号分开">
+<textarea id="note" placeholder="备注、人物、日期或其他信息"></textarea>
+<textarea id="comment" placeholder="添加评论"></textarea>
+<button onclick="addRecord()">保存记录</button>
+</div>
+
+<div class="card">
+<h2>我的记录</h2>
+<input id="search" placeholder="搜索标题、标签或备注" oninput="showRecords()">
+<div id="records"></div>
+</div>
+</main>
+<script>
+let data=JSON.parse(localStorage.getItem("photoRecords")||"[]");
+
+function save(){
+ localStorage.setItem("photoRecords",JSON.stringify(data));
+}
+
+function addRecord(){
+ let title=document.getElementById("title").value;
+ let file=document.getElementById("photo").files[0];
+ let tags=document.getElementById("tags").value;
+ let note=document.getElementById("note").value;
+ let comment=document.getElementById("comment").value;
+
+ if(!title){alert("请填写标题");return;}
+
+ let record={title,tags,note,comment,
+ photo:"",date:new Date().toLocaleDateString()};
+
+ if(file){
+ let reader=new FileReader();
+ reader.onload=function(){
+ record.photo=reader.result;
+ data.unshift(record);
+ save();
+ showRecords();
+ };
+ reader.readAsDataURL(file);
+ }else{
+ data.unshift(record);
+ save();
+ showRecords();
+ }
+
+ document.getElementById("title").value="";
+ document.getElementById("tags").value="";
+ document.getElementById("note").value="";
+ document.getElementById("comment").value="";
+ document.getElementById("photo").value="";
+}
+
+function showRecords(){
+ let q=document.getElementById("search").value.toLowerCase();
+ let box=document.getElementById("records");
+ box.innerHTML="";
+
+ data.filter(r=>(r.title+r.tags+r.note+r.comment).toLowerCase().includes(q))
+ .forEach((r,i)=>{
+ let el=document.createElement("div");
+ el.className="record";
+ el.innerHTML="<h3></h3><small></small><p></p><p></p><p></p><button>删除记录</button>";
+ el.children[0].textContent=r.title;
+ el.children[1].textContent=r.date;
+ if(r.photo){
+ let img=document.createElement("img");
+ img.src=r.photo;
+ el.insertBefore(img,el.children[1]);
+ }
+ el.children[2].textContent=r.note;
+ el.children[3].textContent="评论："+r.comment;
+ r.tags.split(",").filter(Boolean).forEach(t=>{
+ let tag=document.createElement("span");
+ tag.className="tag";
+ tag.textContent=t.trim();
+ el.insertBefore(tag,el.children[el.children.length-1]);
+ });
+ el.lastChild.onclick=()=>{
+ if(confirm("确定删除这条记录吗？")){
+ data.splice(i,1);save();showRecords();
+ }
+ };
+ box.appendChild(el);
+ });
+}
+showRecords();
+</script>
+</body>
+</html>
